@@ -48,6 +48,7 @@ except requests.RequestException:
     st.stop()
 
 cafes = [c for c in cafes if search.lower() in c["name"].lower()]
+cafes = [c for c in cafes if "parking" not in c["name"].lower()]
 
 if not cafes:
     st.info("No cafes found. Try a bigger distance or clear the name filter.")
