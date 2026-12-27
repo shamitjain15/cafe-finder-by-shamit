@@ -3,7 +3,11 @@ from math import asin, cos, radians, sin, sqrt
 
 import requests
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+]
 
 # Approximate centre of each area (latitude, longitude)
 AREAS = {
@@ -45,17 +49,24 @@ def parse_cafes(elements, lat, lon):
 
 
 def find_cafes(lat, lon, radius_m):
-    """Ask OpenStreetMap for cafes within radius_m metres."""
+    """Ask each map server in turn until one answers."""
     query = f"""
     [out:json][timeout:25];
     nwr["amenity"="cafe"](around:{radius_m},{lat},{lon});
     out center tags;
     """
-    response = requests.post(
-        OVERPASS_URL,
-        data={"data": query},
-        headers={"User-Agent": "jaipur-cafe-finder (student project)"},
-        timeout=30,
-    )
-    response.raise_for_status()
-    return parse_cafes(response.json()["elements"], lat, lon)
+    error = None
+    for url in OVERPASS_URLS:
+        try:
+            response = requests.post(
+                url,
+                data={"data": query},
+                headers={"User-Agent": "jaipur-cafe-finder (student project)"},
+                timeout=30,
+            )
+            response.raise_for_status()
+            return parse_cafes(response.json()["elements"], lat, lon)
+        except requests.RequestException as e:
+            print(url, "failed:", e)
+            error = e
+    raise error
